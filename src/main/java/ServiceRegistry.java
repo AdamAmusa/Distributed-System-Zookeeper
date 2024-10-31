@@ -1,6 +1,6 @@
-import org.apache.zookeeper.WatchedEvent;
-import org.apache.zookeeper.Watcher;
-import org.apache.zookeeper.ZooKeeper;
+import org.apache.zookeeper.*;
+import org.apache.zookeeper.data.Stat;
+
 import java.io.IOException;
 
 public class ServiceRegistry implements Watcher {
@@ -8,10 +8,13 @@ public class ServiceRegistry implements Watcher {
     private static int SESSION_TIMEOUT;
     private ZooKeeper zooKeeper;
     private volatile boolean connected = false;
+    private static final String SERVICES_ROOT = "/services";
 
-    public static void main(String[] args) throws IOException, InterruptedException {
+
+    public static void main(String[] args) throws IOException, InterruptedException, KeeperException {
         ServiceRegistry registry = new ServiceRegistry("localhost:2181", 3000);
         registry.connectToZookeeper();
+        registry.initialise();
 
         // Wait for connection to establish
         registry.waitForConnection();
@@ -40,6 +43,19 @@ public class ServiceRegistry implements Watcher {
     public void close() throws InterruptedException {
         zooKeeper.close();
     }
+
+    public void initialise() throws InterruptedException, KeeperException {
+        Stat parentNode = zooKeeper.exists("/services", this);
+        if(parentNode !=null){
+            return;
+        }
+        else{
+            zooKeeper.create("/services", new byte[]{}, ZooDefs.Ids.OPEN_ACL_UNSAFE,CreateMode.PERSISTENT);
+            System.out.println("Created services root node: " + SERVICES_ROOT);
+
+        }
+    }
+
 
     @Override
     public void process(WatchedEvent watchedEvent) {
