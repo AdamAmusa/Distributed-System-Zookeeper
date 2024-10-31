@@ -2,6 +2,9 @@ import org.apache.zookeeper.*;
 import org.apache.zookeeper.data.Stat;
 
 import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 
 public class ServiceRegistry implements Watcher {
     private static String ZOOKEEPER_ADDRESS;
@@ -10,11 +13,12 @@ public class ServiceRegistry implements Watcher {
     private volatile boolean connected = false;
     private static final String SERVICES_ROOT = "/services";
 
-
+    private Map<String, String> serviceAddressMap;
     public static void main(String[] args) throws IOException, InterruptedException, KeeperException {
         ServiceRegistry registry = new ServiceRegistry("localhost:2181", 3000);
         registry.connectToZookeeper();
         registry.initialise();
+        registry.run();
 
         // Wait for connection to establish
         registry.waitForConnection();
@@ -46,15 +50,44 @@ public class ServiceRegistry implements Watcher {
 
     public void initialise() throws InterruptedException, KeeperException {
         Stat parentNode = zooKeeper.exists("/services", this);
-        if(parentNode !=null){
-            return;
+        if(parentNode == null){
+            zooKeeper.create(SERVICES_ROOT, new byte[]{}, ZooDefs.Ids.OPEN_ACL_UNSAFE,CreateMode.PERSISTENT);
+            System.out.println("Created services root node: " + SERVICES_ROOT);
         }
         else{
-            zooKeeper.create("/services", new byte[]{}, ZooDefs.Ids.OPEN_ACL_UNSAFE,CreateMode.PERSISTENT);
-            System.out.println("Created services root node: " + SERVICES_ROOT);
+            return;
+        }
 
+    }
+
+    public void run() throws InterruptedException {
+        synchronized (zooKeeper) {
+            zooKeeper.wait();
         }
     }
+
+    private void populateRegistry() throws InterruptedException, KeeperException {
+        //Key: Service Name
+        //Value: Service Address
+        List<String> services = zooKeeper.getChildren(SERVICES_ROOT, this);
+
+        // Populate map with service data
+        for (String service : services) {
+            String servicePath = SERVICES_ROOT + "/" + service;
+            byte[] serviceData = zooKeeper.getData(servicePath, this, null);
+            String serviceAddress = new String(serviceData);
+
+            if (!serviceAddress.isEmpty()) {
+                serviceAddressMap.put(service, serviceAddress);
+            }
+        }
+
+    }
+
+    public Map<String, String> getServices(){
+        return Collections.unmodifiableMap(serviceAddressMap);//returns unmodifiable copy of address
+    }
+
 
 
     @Override
