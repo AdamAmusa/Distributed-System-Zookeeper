@@ -55,6 +55,7 @@ public class ServiceRegistry implements Watcher {
             System.out.println("Created services root node: " + SERVICES_ROOT);
         }
         else{
+            populateRegistry();
             return;
         }
 
@@ -88,6 +89,9 @@ public class ServiceRegistry implements Watcher {
         return Collections.unmodifiableMap(serviceAddressMap);//returns unmodifiable copy of address
     }
 
+    public void register(String serviceName, String serviceAddress) throws InterruptedException, KeeperException {
+        zooKeeper.create(SERVICES_ROOT+"/"+serviceName, serviceAddress.getBytes(), ZooDefs.Ids.OPEN_ACL_UNSAFE,CreateMode.PERSISTENT_SEQUENTIAL);
+    }
 
 
     @Override
@@ -103,9 +107,10 @@ public class ServiceRegistry implements Watcher {
                         }
                         break;
                     case Disconnected:
-                        System.out.println("Disconnected from Zookeeper event");
+                        System.err.println("Disconnected");
                         synchronized (this) {
                             connected = false;
+                            notifyAll();
                         }
                         break;
                 }
