@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+
 public class ServiceRegistry implements Watcher {
     private static String ZOOKEEPER_ADDRESS;
     private static int SESSION_TIMEOUT;
@@ -55,10 +56,10 @@ public class ServiceRegistry implements Watcher {
             zooKeeper.create(SERVICES_ROOT, new byte[]{}, ZooDefs.Ids.OPEN_ACL_UNSAFE,CreateMode.PERSISTENT);
             System.out.println("Created services root node: " + SERVICES_ROOT);
         }
-        else{
+
             populateRegistry();
-            return;
-        }
+
+
 
     }
 
@@ -80,6 +81,7 @@ public class ServiceRegistry implements Watcher {
             String serviceAddress = new String(serviceData);
 
             if (!serviceAddress.isEmpty()) {
+                System.out.println("Added into map!" + service+ " " + serviceAddress);
                 serviceAddressMap.put(service, serviceAddress);
             }
         }
@@ -87,12 +89,13 @@ public class ServiceRegistry implements Watcher {
     }
 
     public Map<String, String> getServices(){
+        System.out.println(serviceAddressMap.size());
         return Collections.unmodifiableMap(serviceAddressMap);//returns unmodifiable copy of address
     }
 
     public void register(String serviceName, String serviceAddress) throws InterruptedException, KeeperException {
         System.out.println("Service Name " +serviceName + " and Service Address: " + serviceAddress );
-        zooKeeper.create(SERVICES_ROOT+"/"+serviceName, serviceAddress.getBytes(), ZooDefs.Ids.OPEN_ACL_UNSAFE,CreateMode.PERSISTENT);
+        zooKeeper.create(SERVICES_ROOT+"/"+serviceName, serviceAddress.getBytes(), ZooDefs.Ids.OPEN_ACL_UNSAFE,CreateMode.EPHEMERAL);
     }
 
 
@@ -115,8 +118,22 @@ public class ServiceRegistry implements Watcher {
                             notifyAll();
                         }
                         break;
+
+
                 }
                 break;
+            case NodeChildrenChanged:
+                    try {
+                        System.out.println("Node created: " + watchedEvent.getPath());
+                        populateRegistry();
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException(e);
+                    } catch (KeeperException e) {
+                        throw new RuntimeException(e);
+                    }
+                    break;
+                }
+
+
         }
     }
-}
