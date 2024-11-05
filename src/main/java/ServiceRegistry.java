@@ -103,36 +103,27 @@ public class ServiceRegistry implements Watcher {
     public void process(WatchedEvent watchedEvent) {
         switch (watchedEvent.getType()) {
             case None:
-                switch (watchedEvent.getState()) {
-                    case SyncConnected:
-                        System.out.println("Successfully connected to Zookeeper");
-                        synchronized (this) {
-                            connected = true;
-                            notifyAll();
-                        }
-                        break;
-                    case Disconnected:
-                        System.err.println("Disconnected");
-                        synchronized (this) {
-                            connected = false;
-                            notifyAll();
-                        }
-                        break;
-
-
+                if (watchedEvent.getState() == Event.KeeperState.SyncConnected) {
+                    System.out.println("Successfully connected to Zookeeper");
+                } else {
+                    synchronized (zooKeeper) {
+                        System.out.println("Disconnected from Zookeeper event");
+                        zooKeeper.notifyAll();
+                    }
                 }
                 break;
             case NodeChildrenChanged:
-                    try {
-                        System.out.println("Node created: " + watchedEvent.getPath());
-                        populateRegistry();
-                    } catch (InterruptedException e) {
-                        throw new RuntimeException(e);
-                    } catch (KeeperException e) {
-                        throw new RuntimeException(e);
-                    }
-                    break;
+
+            case NodeDataChanged:
+                try {
+                    System.out.println("Node data changed: " + watchedEvent.getPath());
+                    populateRegistry();
+                }  catch (InterruptedException | KeeperException e) {
+                    e.printStackTrace();
                 }
+                break;
+
+        }
 
 
         }
