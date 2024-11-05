@@ -90,7 +90,8 @@ public class ServiceRegistry implements Watcher {
     }
 
     public void register(String serviceName, String serviceAddress) throws InterruptedException, KeeperException {
-        zooKeeper.create(SERVICES_ROOT+"/"+serviceName, serviceAddress.getBytes(), ZooDefs.Ids.OPEN_ACL_UNSAFE,CreateMode.PERSISTENT_SEQUENTIAL);
+        System.out.println("Service Name " +serviceName + " and Service Address: " + serviceAddress );
+        zooKeeper.create(SERVICES_ROOT+"/"+serviceName, serviceAddress.getBytes(), ZooDefs.Ids.OPEN_ACL_UNSAFE,CreateMode.PERSISTENT);
     }
 
 

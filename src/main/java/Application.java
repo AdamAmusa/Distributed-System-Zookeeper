@@ -1,3 +1,5 @@
+import org.apache.zookeeper.KeeperException;
+
 import java.io.IOException;
 
 public class Application {
@@ -6,7 +8,7 @@ public class Application {
 
 
 
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws IOException, InterruptedException, KeeperException {
         if (args.length != 2) {
             System.out.println("USAGE: service-registry.jar serviceName serviceAddress");
             System.out.println("(The name and address that should be used to register this service should be provided as command-line arguments)");
@@ -20,13 +22,13 @@ public class Application {
         ServiceRegistry registry = new ServiceRegistry(ZOOKEEPER_ADDRESS, SESSION_TIMEOUT);
         registry.connectToZookeeper();
 
-        //System.out.println("Initialising Service Registry");
-       //registry.initialise();
+        System.out.println("Initialising Service Registry");
+       registry.initialise();
 //
 //        System.out.printf("Registering Service: %s, %s\n", serviceName, serviceAddress);
-//        registry.register(serviceName, serviceAddress);
+       registry.register(serviceName, serviceAddress);
 //
-//        registry.run();
-//        registry.close();
+        registry.run();
+        registry.close();
     }
 }
