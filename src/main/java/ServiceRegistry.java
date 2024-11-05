@@ -3,6 +3,7 @@ import org.apache.zookeeper.data.Stat;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -13,7 +14,7 @@ public class ServiceRegistry implements Watcher {
     private volatile boolean connected = false;
     private static final String SERVICES_ROOT = "/services";
 
-    private Map<String, String> serviceAddressMap;
+    private final Map<String, String> serviceAddressMap = new HashMap<>();
     public static void main(String[] args) throws IOException, InterruptedException, KeeperException {
         ServiceRegistry registry = new ServiceRegistry("localhost:2181", 3000);
         registry.connectToZookeeper();
