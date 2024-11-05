@@ -88,6 +88,15 @@ public class ServiceRegistry implements Watcher {
 
     }
 
+    private void deletefromRegistry(String path) throws InterruptedException, KeeperException{
+        for(String key: serviceAddressMap.keySet()){
+           String[] service = path.split("/");
+            if(key.equals(service[2])){
+                serviceAddressMap.remove(key);
+            }
+        }
+    }
+
     public Map<String, String> getServices(){
         System.out.println(serviceAddressMap.size());
         return Collections.unmodifiableMap(serviceAddressMap);//returns unmodifiable copy of address
@@ -106,9 +115,9 @@ public class ServiceRegistry implements Watcher {
                 if (watchedEvent.getState() == Event.KeeperState.SyncConnected) {
                     System.out.println("Successfully connected to Zookeeper");
                 } else {
-                    synchronized (zooKeeper) {
+                    synchronized (this) {
                         System.out.println("Disconnected from Zookeeper event");
-                        zooKeeper.notifyAll();
+                        this.notifyAll();
                     }
                 }
                 break;
@@ -118,6 +127,15 @@ public class ServiceRegistry implements Watcher {
                 try {
                     System.out.println("Node data changed: " + watchedEvent.getPath());
                     populateRegistry();
+                }  catch (InterruptedException | KeeperException e) {
+                    e.printStackTrace();
+                }
+                break;
+
+            case NodeDeleted:
+                try {
+                    System.out.println("Trying to delete node " + watchedEvent.getPath());
+                    deletefromRegistry(watchedEvent.getPath());
                 }  catch (InterruptedException | KeeperException e) {
                     e.printStackTrace();
                 }
