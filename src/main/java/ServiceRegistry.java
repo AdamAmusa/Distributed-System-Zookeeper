@@ -47,7 +47,20 @@ public class ServiceRegistry implements Watcher {
     }
 
     public void close() throws InterruptedException {
+        System.out.println("CLosing");
+        synchronized (this) {
+            connected = false;
+            notifyAll();
+        }
         zooKeeper.close();
+    }
+
+    public void run() throws InterruptedException {
+        synchronized (zooKeeper) {
+            while(connected){
+                zooKeeper.wait();
+            }
+        }
     }
 
     public void initialise() throws InterruptedException, KeeperException {
@@ -63,11 +76,7 @@ public class ServiceRegistry implements Watcher {
 
     }
 
-    public void run() throws InterruptedException {
-        synchronized (zooKeeper) {
-            zooKeeper.wait();
-        }
-    }
+
 
     private void populateRegistry() throws InterruptedException, KeeperException {
         //Key: Service Name
@@ -81,7 +90,6 @@ public class ServiceRegistry implements Watcher {
             String serviceAddress = new String(serviceData);
 
             if (!serviceAddress.isEmpty()) {
-                System.out.println("Added into map!" + service+ " " + serviceAddress);
                 serviceAddressMap.put(service, serviceAddress);
             }
         }

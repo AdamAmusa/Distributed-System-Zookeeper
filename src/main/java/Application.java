@@ -25,7 +25,7 @@ public class Application {
         System.out.println("Initialising Service Registry");
        registry.initialise();
 //
-//        System.out.printf("Registering Service: %s, %s\n", serviceName, serviceAddress);
+        System.out.printf("Registering Service: %s, %s\n", serviceName, serviceAddress);
        registry.register(serviceName, serviceAddress);
 //
         registry.run();
