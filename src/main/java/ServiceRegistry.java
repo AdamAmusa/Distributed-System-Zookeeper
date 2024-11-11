@@ -12,8 +12,7 @@ public class ServiceRegistry implements Watcher {
     private static String ZOOKEEPER_ADDRESS;
     private static int SESSION_TIMEOUT;
     private ZooKeeper zooKeeper;
-    private volatile boolean connected = false;
-    private volatile boolean running;
+    private volatile boolean running = true;
     private static final String SERVICES_ROOT = "/services";
 
     private final Map<String, String> serviceAddressMap = new HashMap<>();
@@ -27,20 +26,12 @@ public class ServiceRegistry implements Watcher {
         this.zooKeeper = new ZooKeeper(ZOOKEEPER_ADDRESS, SESSION_TIMEOUT, this);
     }
 
-    public void waitForConnection() throws InterruptedException {
-        synchronized (this) {
-            while (!connected && running) {
-                wait();
-            }
-        }
-    }
 
     public void close() throws InterruptedException {
         System.out.println("CLosing");
-        synchronized (this){
-            connected = false;
+        synchronized (zooKeeper){
             running = false;
-            notifyAll();
+            zooKeeper.notifyAll();
         }
         if(zooKeeper != null){
             zooKeeper.close();
@@ -48,11 +39,14 @@ public class ServiceRegistry implements Watcher {
     }
 
     public void run() throws InterruptedException {
-        synchronized (this) {
-            while(running && connected)
-                this.wait();
+        synchronized (zooKeeper) {
+            System.out.println("Running " + running);
+            while (running) {
+                    zooKeeper.wait(); // Wait until a state change occurs, like disconnect or running set to false
+                }
+            }
         }
-    }
+
 
     public void initialise() throws InterruptedException, KeeperException {
         Stat parentNode = zooKeeper.exists("/services", this);
@@ -70,8 +64,6 @@ public class ServiceRegistry implements Watcher {
 
 
     private void populateRegistry() throws InterruptedException, KeeperException {
-        //Key: Service Name
-        //Value: Service Address
         List<String> services = zooKeeper.getChildren(SERVICES_ROOT, this);
 
         // Populate map with service data
@@ -109,35 +101,32 @@ public class ServiceRegistry implements Watcher {
 
     @Override
     public void process(WatchedEvent watchedEvent) {
-        synchronized (this) {
+        synchronized (zooKeeper) {
             switch (watchedEvent.getType()) {
                 case None:
                     if (watchedEvent.getState() == Event.KeeperState.SyncConnected) {
                         System.out.println("Successfully connected to Zookeeper");
-                        connected = true;
-                        this.notifyAll();
+                        zooKeeper.notifyAll();
                     } else if (watchedEvent.getState() == Event.KeeperState.Expired) {
-                        connected = false;
                         try {
                             zooKeeper.close();
                             connectToZookeeper();  // Attempt to reconnect
                         } catch (IOException | InterruptedException e) {
                             System.out.println("Failed to reconnect to ZooKeeper.");
                             e.printStackTrace();
+                            running = false;
                         }
                     } else {
-                        synchronized (this) {
+
                             System.out.println("Disconnected from Zookeeper event");
-                            connected = false;
-                            this.notifyAll();
-                        }
+                            zooKeeper.notifyAll();
+
                     }
                     break;
                 case NodeChildrenChanged:
 
                 case NodeDataChanged:
                     try {
-                        System.out.println("Node data changed: " + watchedEvent.getPath());
                         populateRegistry();
                     } catch (InterruptedException | KeeperException e) {
                         e.printStackTrace();
@@ -146,7 +135,6 @@ public class ServiceRegistry implements Watcher {
 
                 case NodeDeleted:
                     try {
-                        System.out.println("Trying to delete node " + watchedEvent.getPath());
                         deletefromRegistry(watchedEvent.getPath());
                     } catch (InterruptedException | KeeperException e) {
                         e.printStackTrace();
