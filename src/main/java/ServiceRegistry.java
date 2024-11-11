@@ -118,53 +118,52 @@ public class ServiceRegistry implements Watcher {
 
     @Override
     public void process(WatchedEvent watchedEvent) {
-        switch (watchedEvent.getType()) {
-            case None:
-                if (watchedEvent.getState() == Event.KeeperState.SyncConnected) {
-                    System.out.println("Successfully connected to Zookeeper");
-                    connected = true;
-                    this.notifyAll();
-                }
-                else if(watchedEvent.getState() == Event.KeeperState.Expired){
-                    connected = false;
+        synchronized (this) {
+            switch (watchedEvent.getType()) {
+                case None:
+                    if (watchedEvent.getState() == Event.KeeperState.SyncConnected) {
+                        System.out.println("Successfully connected to Zookeeper");
+                        connected = true;
+                        this.notifyAll();
+                    } else if (watchedEvent.getState() == Event.KeeperState.Expired) {
+                        connected = false;
+                        try {
+                            zooKeeper.close();
+                            connectToZookeeper();  // Attempt to reconnect
+                        } catch (IOException | InterruptedException e) {
+                            System.out.println("Failed to reconnect to ZooKeeper.");
+                            e.printStackTrace();
+                        }
+                    } else {
+                        synchronized (this) {
+                            System.out.println("Disconnected from Zookeeper event");
+                            connected = false;
+                            this.notifyAll();
+                        }
+                    }
+                    break;
+                case NodeChildrenChanged:
+
+                case NodeDataChanged:
                     try {
-                        zooKeeper.close();
-                        connectToZookeeper();  // Attempt to reconnect
-                    } catch (IOException | InterruptedException e) {
-                        System.out.println("Failed to reconnect to ZooKeeper.");
+                        System.out.println("Node data changed: " + watchedEvent.getPath());
+                        populateRegistry();
+                    } catch (InterruptedException | KeeperException e) {
                         e.printStackTrace();
                     }
-                }
-                else {
-                    synchronized (this) {
-                        System.out.println("Disconnected from Zookeeper event");
-                        connected = false;
-                        this.notifyAll();
+                    break;
+
+                case NodeDeleted:
+                    try {
+                        System.out.println("Trying to delete node " + watchedEvent.getPath());
+                        deletefromRegistry(watchedEvent.getPath());
+                    } catch (InterruptedException | KeeperException e) {
+                        e.printStackTrace();
                     }
-                }
-                break;
-            case NodeChildrenChanged:
+                    break;
 
-            case NodeDataChanged:
-                try {
-                    System.out.println("Node data changed: " + watchedEvent.getPath());
-                    populateRegistry();
-                }  catch (InterruptedException | KeeperException e) {
-                    e.printStackTrace();
-                }
-                break;
-
-            case NodeDeleted:
-                try {
-                    System.out.println("Trying to delete node " + watchedEvent.getPath());
-                    deletefromRegistry(watchedEvent.getPath());
-                }  catch (InterruptedException | KeeperException e) {
-                    e.printStackTrace();
-                }
-                break;
+            }
 
         }
-
-
         }
     }
