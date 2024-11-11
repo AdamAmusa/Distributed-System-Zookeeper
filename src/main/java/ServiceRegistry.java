@@ -122,9 +122,23 @@ public class ServiceRegistry implements Watcher {
             case None:
                 if (watchedEvent.getState() == Event.KeeperState.SyncConnected) {
                     System.out.println("Successfully connected to Zookeeper");
-                } else {
+                    connected = true;
+                    this.notifyAll();
+                }
+                else if(watchedEvent.getState() == Event.KeeperState.Expired){
+                    connected = false;
+                    try {
+                        zooKeeper.close();
+                        connectToZookeeper();  // Attempt to reconnect
+                    } catch (IOException | InterruptedException e) {
+                        System.out.println("Failed to reconnect to ZooKeeper.");
+                        e.printStackTrace();
+                    }
+                }
+                else {
                     synchronized (this) {
                         System.out.println("Disconnected from Zookeeper event");
+                        connected = false;
                         this.notifyAll();
                     }
                 }

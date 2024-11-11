@@ -3,7 +3,7 @@ import org.apache.zookeeper.KeeperException;
 import java.io.IOException;
 
 public class Application {
-    private static final int SESSION_TIMEOUT = 3000;
+    private static final int SESSION_TIMEOUT = 5000;
     private static final String ZOOKEEPER_ADDRESS = "localhost:2181";
 
 
