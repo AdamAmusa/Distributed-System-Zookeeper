@@ -13,21 +13,10 @@ public class ServiceRegistry implements Watcher {
     private static int SESSION_TIMEOUT;
     private ZooKeeper zooKeeper;
     private volatile boolean connected = false;
+    private volatile boolean running;
     private static final String SERVICES_ROOT = "/services";
 
     private final Map<String, String> serviceAddressMap = new HashMap<>();
-    public static void main(String[] args) throws IOException, InterruptedException, KeeperException {
-        ServiceRegistry registry = new ServiceRegistry("localhost:2181", 3000);
-        registry.connectToZookeeper();
-        registry.initialise();
-        registry.run();
-
-        // Wait for connection to establish
-        registry.waitForConnection();
-
-        // Keep the application running
-        Thread.sleep(Long.MAX_VALUE);
-    }
 
     public ServiceRegistry(String connectString, int sessionTimeout) {
         this.ZOOKEEPER_ADDRESS = connectString;
@@ -40,7 +29,7 @@ public class ServiceRegistry implements Watcher {
 
     public void waitForConnection() throws InterruptedException {
         synchronized (this) {
-            while (!connected) {
+            while (!connected && running) {
                 wait();
             }
         }
@@ -48,18 +37,20 @@ public class ServiceRegistry implements Watcher {
 
     public void close() throws InterruptedException {
         System.out.println("CLosing");
-        synchronized (this) {
+        synchronized (this){
             connected = false;
+            running = false;
             notifyAll();
         }
-        zooKeeper.close();
+        if(zooKeeper != null){
+            zooKeeper.close();
+        }
     }
 
     public void run() throws InterruptedException {
-        synchronized (zooKeeper) {
-            while(connected){
-                zooKeeper.wait();
-            }
+        synchronized (this) {
+            while(running && connected)
+                this.wait();
         }
     }
 
@@ -161,6 +152,7 @@ public class ServiceRegistry implements Watcher {
                         e.printStackTrace();
                     }
                     break;
+
 
             }
 
