@@ -99,7 +99,7 @@ Note that you must verbally explain your solution, so you will need your audio o
 Use whatever tools you prefer for recording your screencast. You should submit it by uploading to Youtube (as unlisted),
 then adding the Youtube link here:
 
-#### Add Link to Screencast Here
+[#### Add Link to Screencast Here](https://youtu.be/WQkemdq8R50)
 
 ## Grading
 This assignment will be graded in 2 ways:
