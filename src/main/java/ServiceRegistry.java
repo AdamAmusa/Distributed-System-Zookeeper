@@ -23,7 +23,6 @@ public class ServiceRegistry implements Watcher {
     }
 
     public void connectToZookeeper() throws IOException {
-        //initialise zookeeper object
         this.zooKeeper = new ZooKeeper(ZOOKEEPER_ADDRESS, SESSION_TIMEOUT, this);
     }
 
@@ -35,7 +34,7 @@ public class ServiceRegistry implements Watcher {
             //notify all threads to prevent deadlocks
             zooKeeper.notifyAll();
         }
-        //if there is a node close zookeeper application
+
         if(zooKeeper != null){
             zooKeeper.close();
         }
@@ -56,8 +55,8 @@ public class ServiceRegistry implements Watcher {
     public void initialise() throws InterruptedException, KeeperException {
         //Retrieve parent's node meta-data
         Stat parentNode = zooKeeper.exists("/services", this);
+        //If its null create root node
         if(parentNode == null){
-            //If null create root node
             zooKeeper.create(SERVICES_ROOT, new byte[]{}, ZooDefs.Ids.OPEN_ACL_UNSAFE,CreateMode.PERSISTENT);
             System.out.println("Created services root node: " + SERVICES_ROOT);
         }
@@ -73,7 +72,6 @@ public class ServiceRegistry implements Watcher {
     private void populateRegistry() throws InterruptedException, KeeperException {
         List<String> services = zooKeeper.getChildren(SERVICES_ROOT, this);
 
-        // Populate map with service data
         for (String service : services) {
             String servicePath = SERVICES_ROOT + "/" + service;
             //retrieve service data and store into byte array
@@ -81,7 +79,6 @@ public class ServiceRegistry implements Watcher {
             //convert to string
             String serviceAddress = new String(serviceData);
 
-            //if empty populate
             if (!serviceAddress.isEmpty()) {
                 serviceAddressMap.put(service, serviceAddress);
             }
